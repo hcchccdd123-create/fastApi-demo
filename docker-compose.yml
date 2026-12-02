@@ -1,0 +1,39 @@
+services:
+  api:
+    build:
+      context: .
+    container_name: fastapi-demo-api
+    restart: unless-stopped
+    environment:
+      APP_NAME: ${APP_NAME:-fastapi-demo}
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8000
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/app.db}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-before-production}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-120}
+    ports:
+      - "${HOST_PORT:-8000}:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - app_data:/app/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: fastapi-demo-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - redis_data:/data
+
+volumes:
+  app_data:
+  redis_data:
